@@ -8,7 +8,7 @@
 <title>주방용품 간편 접수</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -97,6 +97,28 @@
   <a class="call" id="call2" href="#" hidden></a>
   <p class="calltip" hidden>※ 누르면 바로 전화로 연결됩니다.</p>
   <button type="button" class="ghost" id="again">새로 접수하기</button>
+</section>
+<section class="card share" id="shareBox">
+  <div class="shrow">
+    <button type="button" class="ghost" id="btnInstall">📲 홈 화면에 추가</button>
+    <button type="button" class="ghost" id="btnShare">🔗 주소 공유 / 복사</button>
+  </div>
+  <p class="hint" id="shareMsg" hidden></p>
+  <details class="howto" id="howto">
+    <summary>앱처럼 설치하는 방법 (안드로이드 / 아이폰)</summary>
+    <h3>안드로이드 (Chrome)</h3>
+    <ol>
+      <li>이 화면의 <b>홈 화면에 추가</b> 버튼을 누릅니다.</li>
+      <li>설치창이 뜨면 <b>설치</b>를 누릅니다.</li>
+      <li>버튼을 눌러도 안 뜨면 Chrome 오른쪽 위 <b>⋮</b> 메뉴 → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.</li>
+    </ol>
+    <h3>아이폰 (Safari)</h3>
+    <ol>
+      <li>꼭 <b>Safari</b>로 이 주소를 엽니다. (카톡 안에서 열렸다면 오른쪽 아래 <b>⋯</b> → <b>Safari로 열기</b>)</li>
+      <li>화면 아래 가운데 <b>공유 버튼(□와 위쪽 화살표)</b>을 누릅니다.</li>
+      <li>목록을 올려 <b>홈 화면에 추가</b>를 누르고 오른쪽 위 <b>추가</b>를 누릅니다.</li>
+    </ol>
+  </details>
 </section>
 </main>
 <script src="config.js"></script>

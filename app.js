@@ -252,3 +252,32 @@ tryFlush();pendingCount().then(function(n){window.onQueueChange(n);});
 })();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
+
+/* 홈 화면 추가 · 주소 공유 */
+(function(){
+  var dp=null,msg=document.getElementById('shareMsg');
+  var bi=document.getElementById('btnInstall'),bs=document.getElementById('btnShare');
+  if(!bi||!bs)return;
+  function say(t){msg.textContent=t;msg.hidden=false;}
+  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
+  if(standalone){bi.hidden=true;}
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;});
+  window.addEventListener('appinstalled',function(){bi.hidden=true;say('홈 화면에 추가되었어요.');});
+  bi.addEventListener('click',function(){
+    if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;});return;}
+    var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    var hw=document.getElementById('howto');if(hw)hw.open=true;
+    say(ios?'아이폰은 Safari 아래 공유 버튼(□↑) → "홈 화면에 추가"를 눌러 주세요.'
+            :'Chrome 오른쪽 위 ⋮ 메뉴 → "홈 화면에 추가" 또는 "앱 설치"를 눌러 주세요.');
+  });
+  function copy(u){
+    if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(u);}
+    return new Promise(function(ok,no){try{var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();var r=document.execCommand('copy');document.body.removeChild(t);r?ok():no();}catch(x){no(x);}});
+  }
+  var TXT='TOTAL KITCHEN\n주방 탈수기 걸름망 · 후드 필터 판넬\n사진만 찍어 보내면 간편하게 주문 접수돼요.';
+  bs.addEventListener('click',function(){
+    var u=location.origin+location.pathname.replace(/index\.html$/,'');
+    if(navigator.share){navigator.share({title:'TOTAL KITCHEN',text:TXT,url:u}).catch(function(){});return;}
+    copy(TXT+'\n'+u).then(function(){say('안내 문구와 주소가 복사되었어요. 카톡이나 문자에 붙여넣기 하세요.');},function(){say('주소: '+u);});
+  });
+})();
