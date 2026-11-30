@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#293326">
+<meta name="robots" content="noindex">
+<title>주방용품 간편 접수</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><img class="brand" src="examples/header.jpg" alt="TOTAL KITCHEN 주방 탈수기 걸름망 후드필터 원클릭 주문"></header>
+<main>
+<div class="pend" id="pend" hidden><span id="pendT"></span> <button type="button" id="pendBtn">다시 보내기</button></div>
+<div class="notice" role="note">※ 리모델링이나 기존 제품 교체한 세대는 별도 문의 요청</div>
+<a class="call" id="call" href="#" hidden></a>
+
+<form id="f" novalidate>
+  <section class="card">
+    <h2>구매할 품목 선택</h2>
+    <div class="seg" id="seg">
+      <label><input type="radio" name="item" value="strainer"><span>걸름망<small data-p="S"></small></span></label>
+      <label><input type="radio" name="item" value="hood"><span>후드 판넬<small data-p="H"></small></span></label>
+      <label><input type="radio" name="item" value="both"><span>둘 다<small>걸름망 + 후드</small></span></label>
+    </div>
+    <p class="ship" id="ship"></p>
+    <p class="hint" id="pickHint">품목을 선택하면 사진 안내가 나와요.</p>
+  </section>
+
+  <section class="card" id="s-photos" hidden>
+    <h2>사진 첨부</h2>
+    <div id="guideTxt"></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="cnt" id="cnt"></div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="addrow">
+      <label class="btnlab primary" id="btnCam" for="inCam">사진 추가 (바로 촬영)</label>
+      <label class="btnlab ghost" id="btnAlb" for="inAlb">앨범에서 선택</label>
+    </div>
+    <p class="hint">안내 순서대로 찍어 주시면 번호가 자동으로 붙어요.</p>
+    <input type="file" id="inCam" class="fin" accept="image/*" capture="environment">
+    <input type="file" id="inAlb" class="fin" accept="image/*" multiple>
+  </section>
+
+  <section class="card">
+    <h2>아파트 찾기</h2>
+    <div class="apt" id="apt">
+      <div class="aptT">단지 검색 <small>(선택 · 못 찾으면 아래 주소에 직접 적어 주세요)</small></div>
+      <div class="row">
+        <label>시·도<select id="aSido"><option value="">선택</option></select></label>
+        <label>시·군·구<select id="aGu" disabled><option value="">전체</option></select></label>
+      </div>
+      <label>단지명 검색<input id="aQ" type="search" placeholder="예) 래미안, 푸르지오" autocomplete="off" disabled></label>
+      <ul id="aList" class="alist" hidden></ul>
+      <div id="aPick" class="apick" hidden></div>
+      <div id="aSz" class="asz" hidden><span>평형(전용면적) 선택</span><div id="aSzBtns" class="chips"></div></div>
+      <p class="hint">※ 2000년 이전 준공 아파트는 목록에 있어도 별도 문의 요청</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>주문자 정보</h2>
+    <label>이름<input name="name" autocomplete="name" required></label>
+    <label>연락처<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" required></label>
+    <div class="zipRow">
+      <label>우편번호<input name="zip" readonly placeholder="주소 검색을 눌러 주세요" inputmode="numeric"></label>
+      <button type="button" class="ghost" id="btnZip">우편번호 검색<br><small>(주소 검색)</small></button>
+    </div>
+    <label>주소 (아파트명 포함)<input name="address" autocomplete="street-address" placeholder="예) OO아파트 101동 1001호" required></label>
+    <div class="row">
+      <label>평수<input name="pyeong" type="number" inputmode="numeric" min="1" placeholder="예) 32" required></label>
+    <div class="row" id="qtyBox"></div>
+  </section>
+
+  <div id="pcLayer" class="pcLayer" hidden><div class="pcBar"><b>주소 검색</b><button type="button" id="pcClose">닫기</button></div><div id="pcBox"></div></div>
+  <div class="pricebox" id="pricebox" hidden></div>
+  <div class="retbox" id="retbox">
+    <div class="rt">주문 전 꼭 확인해 주세요</div>
+    <ul id="retList"></ul>
+    <label class="ck"><input type="checkbox" id="retOk"><span>위 내용을 확인했습니다</span></label>
+  </div>
+  <div id="err" class="err" role="alert" hidden></div>
+  <button type="submit" class="primary" id="go">접수하기</button>
+</form>
+
+<section id="done" class="card" hidden>
+  <h2 id="doneT">접수가 완료되었어요</h2>
+  <p id="doneId" class="hint"></p>
+  <button type="button" class="primary" id="retry" hidden>다시 보내기</button>
+  <dl id="sum"></dl>
+  <div class="notice small">리모델링·제품 교체 세대는 별도 문의 요청</div>
+  <a class="call" id="call2" href="#" hidden></a>
+  <button type="button" class="ghost" id="again">새로 접수하기</button>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="submit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

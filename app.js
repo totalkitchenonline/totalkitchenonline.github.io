@@ -1,0 +1,253 @@
+(function(){
+var ITEM={strainer:'걸름망',hood:'후드 판넬',both:'걸름망 + 후드 판넬'};
+var MAX=10;
+var ST_S=[{t:'탈수기 스티커 사진 (제조사·모델번호)',ex:['ex-strainer']}];
+var ST_H=[{t:'후드 전면 전체 (브랜드)',ex:['ex-hood-front','ex-hood-logo']},{t:'후드 안쪽 제품 스티커',ex:['ex-hood-sticker']},{t:'후드 아래 필터 전체',ex:['ex-filter-size']}];
+var GUIDE_S='싱크대 하부장 문을 열고 탈수기에 붙은 스티커 사진 1장을 사진찍어 올려주세요.';
+var GUIDE_H='1. 후드 전면 전체 [브랜드] 사진을 1장 찍어주세요.<br>2. 후드 필터 탈거 하시고 후드 안쪽 제품 스티커 사진을 1장 찍어주세요.<br>3. 후드 아래 필터가 다 나오도록 1장 찍어주세요.';
+var photos=[];   // {file,url}
+var $=function(s){return document.querySelector(s);};
+var f=$('#f'),err=$('#err');
+
+/* 예시 사진 크게 보기 */
+var lb=document.createElement('div');lb.id='lb';lb.hidden=true;lb.innerHTML='<img alt=""><button type="button">닫기</button>';document.body.appendChild(lb);
+lb.onclick=function(){lb.hidden=true;};
+document.addEventListener('click',function(e){var t=e.target;if(t.classList&&t.classList.contains('ex')){lb.querySelector('img').src=t.dataset.src;lb.hidden=false;}});
+
+function item(){var r=f.querySelector('[name=item]:checked');return r?r.value:'';}
+function steps(){var v=item();return v==='strainer'?ST_S:v==='hood'?ST_H:v==='both'?ST_S.concat(ST_H):[];}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+
+/* ===== 가격 (config.js) ===== */
+var CF=(typeof SHOP_CONFIG!=='undefined')?SHOP_CONFIG:{};
+var PR={s:CF.PRICE_STRAINER_SET||35000,hb:CF.PRICE_HOOD_BASIC||15000,hs:CF.PRICE_HOOD_SPECIAL||25000};
+function won(n){return n.toLocaleString('ko-KR')+'원';}
+document.querySelector('[data-p=S]').textContent='세트 '+won(PR.s);
+document.querySelector('[data-p=H]').textContent='장당 '+won(PR.hb)+'~';
+$('#ship').textContent=CF.SHIPPING_NOTE||'택배비 무료 (도서산간 제외)';
+function hasS(){var v=item();return v==='strainer'||v==='both';}
+function hasH(){var v=item();return v==='hood'||v==='both';}
+function qv(n){var el=f.elements[n];return el?Math.max(0,parseInt(el.value,10)||0):0;}
+function buildQty(){
+  var h='';
+  if(hasS())h+='<label>걸름망 세트 수량<input name="qtyS" type="number" inputmode="numeric" min="1" value="1"></label>';
+  if(hasH())h+='<label>후드 판넬 수량(장)<input name="qtyH" type="number" inputmode="numeric" min="1" value="1"></label>';
+  $('#qtyBox').innerHTML=h;
+  $('#qtyBox').querySelectorAll('input').forEach(function(i){i.oninput=updPrice;});
+  updPrice();
+}
+function calc(){
+  var l=[],t=0;
+  if(hasS()){var a=qv('qtyS')*PR.s;t+=a;l.push(['걸름망 세트 '+won(PR.s)+' × '+qv('qtyS'),a]);}
+  if(hasH()){var b=qv('qtyH')*PR.hb;t+=b;l.push(['후드 판넬(기본 사이즈) '+won(PR.hb)+' × '+qv('qtyH'),b]);}
+  return {lines:l,total:t};
+}
+function updPrice(){
+  var box=$('#pricebox');if(!item()){box.hidden=true;return;}
+  var c=calc(),h='<div class="pt">예상 금액</div>';
+  c.lines.forEach(function(x){h+='<div class="pl"><span>'+x[0]+'</span><b>'+won(x[1])+'</b></div>';});
+  h+='<div class="pl tot"><span>합계</span><b>'+won(c.total)+'</b></div>';
+  h+='<p class="pn">'+(hasH()?'특대 판넬은 장당 '+won(PR.hs)+'이며 사진 확인 후 확정돼요.<br>':'')+'<span class="shipred">'+esc(CF.SHIPPING_NOTE||'택배비 무료 (도서산간 제외)')+'</span></p>';
+  box.innerHTML=h;box.hidden=false;
+}
+
+/* 품목 선택 → 안내 + 사진 영역 */
+f.querySelectorAll('[name=item]').forEach(function(r){r.onchange=function(){
+  var v=item();$('#pickHint').hidden=true;$('#s-photos').hidden=false;
+  var g='';if(v==='strainer'||v==='both')g+='<p class="guide"><b>걸름망</b> · '+GUIDE_S+'</p>';
+  if(v==='hood'||v==='both')g+='<p class="guide"><b>후드 판넬</b><br>'+GUIDE_H+'</p>';
+  $('#guideTxt').innerHTML=g;renderPhotos();buildQty();
+};});
+
+function renderPhotos(){
+  var st=steps(),n=photos.length;
+  $('#steps').innerHTML=st.map(function(x,i){
+    var done=n>i;
+    return '<li class="'+(done?'ok':'')+'"><span class="no">'+(i+1)+'</span><div class="st"><div class="stt">'+esc(x.t)+(done?' <em>완료</em>':'')+'</div><div class="exs">'+x.ex.map(function(e){return '<img class="ex" alt="예시 사진" data-src="examples/'+e+'.jpg" src="examples/'+e+'.jpg">';}).join('')+'</div></div></li>';
+  }).join('');
+  $('#cnt').textContent='첨부 '+n+'장 / 권장 '+st.length+'장 · 최대 '+MAX+'장';
+  $('#thumbs').innerHTML='';
+  photos.forEach(function(p,i){
+    var d=document.createElement('div');d.className='th';
+    d.innerHTML='<img alt="첨부 사진 '+(i+1)+'" src="'+p.url+'"><span class="lab">'+(i+1)+'</span><button type="button" aria-label="삭제">삭제</button>';
+    d.querySelector('button').onclick=function(){URL.revokeObjectURL(p.url);photos.splice(i,1);renderPhotos();};
+    $('#thumbs').appendChild(d);
+  });
+  var full=n>=MAX;$('#btnCam').classList.toggle('off',full);$('#btnAlb').classList.toggle('off',full);$('#inCam').disabled=full;$('#inAlb').disabled=full;
+  $('#s-photos').classList.remove('bad');
+}
+/* 사진 축소(긴 변 1600px, JPEG) - 업로드 용량 절감 */
+function shrink(file){
+  return new Promise(function(res){
+    var img=new Image(),u=URL.createObjectURL(file);
+    img.onload=function(){
+      var m=1280,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      c.toBlob(function(b){res(b||file);},'image/jpeg',.8);
+    };
+    img.onerror=function(){URL.revokeObjectURL(u);res(file);};
+    img.src=u;
+  });
+}
+function addFiles(list){
+  var arr=Array.prototype.slice.call(list||[]),room=MAX-photos.length;
+  if(!arr.length)return;
+  if(arr.length>room){err.hidden=false;err.textContent='사진은 최대 '+MAX+'장까지 올릴 수 있어요. '+room+'장만 추가했어요.';arr=arr.slice(0,room);}
+  else err.hidden=true;
+  Promise.all(arr.map(shrink)).then(function(bs){bs.forEach(function(b){photos.push({file:b,url:URL.createObjectURL(b)});});renderPhotos();});
+}
+$('#inCam').onchange=function(e){addFiles(e.target.files);e.target.value='';};
+$('#inAlb').onchange=function(e){addFiles(e.target.files);e.target.value='';};
+
+/* 검증 */
+function validate(){
+  var miss=[];
+  if(!item())miss.push('품목 선택');
+  else{var need=steps().length;if(photos.length<need){$('#s-photos').classList.add('bad');miss.push('사진 '+need+'장 이상 (현재 '+photos.length+'장)');}}
+  ['name','phone','address','pyeong'].forEach(function(n){
+    var el=f.elements[n],ok=el.value.trim()!==''&&(el.type!=='number'||+el.value>=1);
+    el.classList.toggle('bad',!ok);if(!ok)miss.push({name:'이름',phone:'연락처',address:'주소',pyeong:'평수'}[n]);
+  });
+  [['qtyS','걸름망 수량'],['qtyH','후드 판넬 수량']].forEach(function(q){var el=f.elements[q[0]];if(el){var ok=qv(q[0])>=1;el.classList.toggle('bad',!ok);if(!ok)miss.push(q[1]);}});
+  var ph=f.elements.phone.value.replace(/\D/g,'');
+  if(ph&&ph.length<9){f.elements.phone.classList.add('bad');if(miss.indexOf('연락처')<0)miss.push('연락처(숫자를 확인해 주세요)');}
+  if(!$('#retOk').checked){$('#retbox').classList.add('bad');miss.push('반품 안내 확인 체크');}
+  return miss;
+}
+
+/* ===== 아파트 찾기 (공공데이터 K-apt 기반, 시도별 파일을 필요할 때만 불러옴) ===== */
+var APT={idx:null,cache:{},sel:null,sido:-1};
+var P_RATE=0.75; // 전용률 어림값: 공급면적 ≈ 전용면적 / 0.75
+function toPy(a){return Math.round(a/P_RATE/3.3058);}
+function opt(v,t){var o=document.createElement('option');o.value=v;o.textContent=t;return o;}
+function getJson(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json();});}
+getJson('data/apt/idx.json').then(function(ix){
+  APT.idx=ix;var sel=$('#aSido');ix.forEach(function(r,i){sel.appendChild(opt(i,r[0]+' ('+r[1]+')'));});
+}).catch(function(){$('#apt').hidden=true;});  /* 불러오기 실패 시 직접 입력만 사용 */
+$('#aSido').onchange=function(){
+  var i=this.value,gu=$('#aGu'),q=$('#aQ');clearPick();$('#aList').hidden=true;q.value='';
+  gu.innerHTML='';gu.appendChild(opt('','전체'));
+  if(i===''){gu.disabled=true;q.disabled=true;APT.sido=-1;return;}
+  APT.sido=+i;APT.idx[i][2].forEach(function(g){if(g)gu.appendChild(opt(g,g));});
+  gu.disabled=false;q.disabled=true;q.placeholder='불러오는 중...';
+  load(+i).then(function(){q.disabled=false;q.placeholder='예) 래미안, 푸르지오';showList();}).catch(function(){q.placeholder='불러오지 못했어요. 주소에 직접 적어 주세요';});
+};
+function load(i){return APT.cache[i]?Promise.resolve(APT.cache[i]):getJson('data/apt/'+i+'.json').then(function(d){APT.cache[i]=d;return d;});}
+$('#aGu').onchange=function(){clearPick();showList();};
+$('#aQ').oninput=function(){showList();};
+function showList(){
+  var ul=$('#aList'),d=APT.cache[APT.sido];if(!d){return;}
+  var gu=$('#aGu').value,q=$('#aQ').value.trim().replace(/\s+/g,'').toLowerCase();
+  if(!gu&&!q){ul.hidden=true;return;}
+  var r=[];for(var k=0;k<d.length&&r.length<40;k++){var t=d[k];
+    if(gu&&t[0]!==gu)continue;if(q&&t[1].replace(/\s+/g,'').toLowerCase().indexOf(q)<0)continue;r.push(t);}
+  ul.innerHTML='';
+  if(!r.length){ul.innerHTML='<li class="none">검색 결과가 없어요. 아래 주소에 직접 적어 주세요.</li>';ul.hidden=false;return;}
+  r.forEach(function(t){var li=document.createElement('li');li.textContent=t[1]+' · '+(t[0]?t[0]+' ':'')+t[2];li.onclick=function(){pickApt(t);};ul.appendChild(li);});
+  ul.hidden=false;
+}
+function pickApt(t){
+  APT.sel=t;$('#aList').hidden=true;
+  var sido=APT.idx[APT.sido][0],addr=[sido,t[0],t[2],t[1]].filter(Boolean).join(' ');
+  var pk=$('#aPick');pk.hidden=false;pk.innerHTML='<b></b><button type="button" class="mini">다시 찾기</button>';
+  pk.querySelector('b').textContent=addr;pk.querySelector('button').onclick=function(){clearPick();$('#aQ').value='';showList();};
+  f.elements.address.value=addr+' ';f.elements.address.classList.remove('bad');
+  var box=$('#aSzBtns');box.innerHTML='';$('#aSz').hidden=false;
+  t[3].filter(function(a){return a[1]>0;}).forEach(function(a){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.textContent='전용 '+a[0]+'㎡ · 약 '+toPy(a[0])+'평';
+    b.onclick=function(){box.querySelectorAll('.chip').forEach(function(c){c.classList.remove('on');});b.classList.add('on');f.elements.pyeong.value=toPy(a[0]);f.elements.pyeong.classList.remove('bad');APT.area=a[0];};
+    box.appendChild(b);});
+  f.elements.address.focus();
+}
+function clearPick(){APT.sel=null;APT.area=null;$('#aPick').hidden=true;$('#aSz').hidden=true;$('#aSzBtns').innerHTML='';}
+
+
+/* ===== 우편번호·주소 검색 (카카오 우편번호 서비스, 무료·키 불필요) ===== */
+var PC_SRC='https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+function loadPostcode(){
+  return new Promise(function(res,rej){
+    if(window.daum&&window.daum.Postcode)return res();
+    var s=document.createElement('script');s.src=PC_SRC;s.onload=function(){res();};s.onerror=function(){rej();};document.head.appendChild(s);
+  });
+}
+function openPc(){
+  var layer=$('#pcLayer'),box=$('#pcBox');
+  loadPostcode().then(function(){
+    box.innerHTML='';layer.hidden=false;
+    new daum.Postcode({
+      width:'100%',height:'100%',
+      oncomplete:function(d){
+        var base=(d.userSelectedType==='J')?d.jibunAddress:d.roadAddress;
+        var extra=(d.buildingName&&d.apartment==='Y')?' ('+d.buildingName+')':'';
+        f.elements.zip.value=d.zonecode||'';
+        f.elements.address.value=base+extra+' ';f.elements.address.classList.remove('bad');
+        layer.hidden=true;f.elements.address.focus();
+      }
+    }).embed(box);
+  }).catch(function(){
+    err.hidden=false;err.textContent='주소 검색을 불러오지 못했어요. 인터넷 연결을 확인하시거나 아래 주소 칸에 직접 입력해 주세요.';
+  });
+}
+$('#btnZip').onclick=openPc;
+$('#pcClose').onclick=function(){$('#pcLayer').hidden=true;};
+
+(CF.RETURN_LINES||[]).forEach(function(t){var li=document.createElement('li');li.textContent=t;$('#retList').appendChild(li);});
+$('#retOk').onchange=function(){$('#retbox').classList.remove('bad');};
+
+/* 접수 */
+f.onsubmit=function(e){
+  e.preventDefault();var miss=validate();
+  if(miss.length){err.hidden=false;err.innerHTML='아래 항목을 확인해 주세요.<br>· '+miss.map(esc).join('<br>· ');
+    var b=f.querySelector('.bad');if(b)b.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  err.hidden=true;
+  var v=item(),el=f.elements,fields={name:el.name.value.trim(),zip:el.zip.value,phone:el.phone.value.trim(),address:el.address.value.trim(),pyeong:el.pyeong.value,qtyStrainer:hasS()?String(qv('qtyS')):'',qtyHood:hasH()?String(qv('qtyH')):'',estimatedTotal:String(calc().total),estimateNote:'후드 판넬은 기본 사이즈 기준 · 특대는 사진 확인 후 확정',item:v,itemLabel:ITEM[v],aptCode:APT.sel?APT.sel[4]:'',aptExclusiveM2:APT.area||''};
+  var st=steps(),ph=photos.map(function(p,i){return {key:'photo_'+(i+1),label:(st[i]?st[i].t:'추가 사진'),file:p.file,url:p.url};});
+  var go=$('#go');go.disabled=true;go.textContent='접수 중...';
+  submitOrder({fields:fields,photos:ph}).then(function(r){
+    showDone(fields,ph,r);
+  }).catch(function(e){
+    if(e&&e.queued){showDone(fields,ph,{queued:true,id:e.id});}
+    else{err.hidden=false;err.textContent='전송에 실패했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 입력한 내용은 그대로 남아 있어요.';}
+  }).then(function(){go.disabled=false;go.textContent='접수하기';});
+};
+function showDone(fd,photos,r){
+  var h='';
+  [['이름',fd.name],['연락처',fd.phone],['주소',(fd.zip?'('+fd.zip+') ':'')+fd.address],['평수',fd.pyeong+'평'],['품목',fd.itemLabel]].concat(fd.qtyStrainer?[['걸름망 수량',fd.qtyStrainer+'세트']]:[]).concat(fd.qtyHood?[['후드 수량',fd.qtyHood+'장']]:[]).concat([['예상 금액',won(+fd.estimatedTotal)+' (기본 사이즈 기준)']]).forEach(function(x){h+='<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>';});
+  h+='<dt>사진</dt><dd>'+photos.map(function(p){return '<img alt="" src="'+p.url+'">';}).join('')+'</dd>';
+  $('#sum').innerHTML=h;
+  var q=!!(r&&r.queued);
+  $('#doneT').textContent=q?'아직 전달되지 않았어요':'접수가 완료되었어요';
+  $('#doneId').style.color=q?'#c62828':'';
+  $('#doneId').textContent=q?'접수 내용은 이 폰에 저장되어 있어요. 인터넷이 연결되면 자동으로 다시 보내요. 전달될 때까지 "다시 보내기"를 눌러 주세요. (접수번호 '+r.id+')':(r&&r.demo?'(시험 모드: 실제 전송되지 않았어요) ':'')+(r&&r.id?'접수번호 '+r.id:'');
+  $('#retry').hidden=!q;
+  err.hidden=true;f.hidden=true;$('#done').hidden=false;window.scrollTo(0,0);
+}
+$('#again').onclick=function(){
+  photos.forEach(function(p){URL.revokeObjectURL(p.url);});photos=[];
+  f.reset();$('#retOk').checked=false;$('#s-photos').hidden=true;$('#pickHint').hidden=false;renderPhotos();buildQty();clearPick();$('#aSido').value='';$('#aSido').onchange();
+  err.hidden=true;$('#done').hidden=true;f.hidden=false;window.scrollTo(0,0);
+};
+/* ===== 못 보낸 접수 자동 재전송 ===== */
+window.onQueueChange=function(n){
+  var b=$('#pend');if(!b)return;
+  if(n>0){$('#pendT').textContent='전송하지 못한 접수 '+n+'건이 있어요.';b.hidden=false;}else{b.hidden=true;}
+  if(n===0&&!$('#done').hidden&&$('#retry')&&!$('#retry').hidden){$('#doneT').textContent='접수가 완료되었어요';$('#doneId').style.color='';$('#doneId').textContent='전달이 완료되었어요.';$('#retry').hidden=true;}
+};
+function tryFlush(){flushQueue();}
+$('#pendBtn').onclick=function(){this.textContent='보내는 중...';var b=this;flushQueue().then(function(n){b.textContent='다시 보내기';if(n>0){err.hidden=false;err.textContent='아직 전송이 안 됐어요. 인터넷 연결을 확인하고 잠시 후 다시 눌러 주세요.';}});};
+$('#retry').onclick=function(){var b=this;b.textContent='보내는 중...';flushQueue().then(function(){b.textContent='다시 보내기';});};
+window.addEventListener('online',tryFlush);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)tryFlush();});
+tryFlush();pendingCount().then(function(n){window.onQueueChange(n);});
+
+/* 문의 전화 버튼 (config.js 에 번호가 있을 때만 표시) */
+(function(){
+  var ph=(typeof SHOP_CONFIG!=='undefined'&&SHOP_CONFIG.PHONE||'').trim();if(!ph)return;
+  var hrs=(SHOP_CONFIG.HOURS||'').trim();
+  ['call','call2'].forEach(function(id){var a=$('#'+id);
+    a.href='tel:'+ph.replace(/[^\d+]/g,'');a.textContent='문의 전화 '+ph+(hrs?'  ('+hrs+')':'');a.hidden=false;});
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
