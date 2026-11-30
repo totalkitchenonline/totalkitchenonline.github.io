@@ -1,10 +1,10 @@
 (function(){
-var ITEM={strainer:'걸름망',hood:'후드 판넬',both:'걸름망 + 후드 판넬'};
+var ITEM={strainer:'탈수기 걸름망',hood:'후드 필터 판넬',both:'탈수기 걸름망 + 후드 필터 판넬'};
 var MAX=10;
 var ST_S=[{t:'탈수기 스티커 사진 (제조사·모델번호)',ex:['ex-strainer']}];
 var ST_H=[{t:'후드 전면 전체 (브랜드)',ex:['ex-hood-front','ex-hood-logo']},{t:'후드 안쪽 제품 스티커',ex:['ex-hood-sticker']},{t:'후드 아래 필터 전체',ex:['ex-filter-size']}];
-var GUIDE_S='싱크대 하부장 문을 열고 탈수기에 붙은 스티커 사진 1장을 사진찍어 올려주세요.';
-var GUIDE_H='1. 후드 전면 전체 [브랜드] 사진을 1장 찍어주세요.<br>2. 후드 필터 탈거 하시고 후드 안쪽 제품 스티커 사진을 1장 찍어주세요.<br>3. 후드 아래 필터가 다 나오도록 1장 찍어주세요.';
+var GUIDE_S='싱크대 하부장 문을 열고 탈수기에 붙은 스티커 사진 1장을 찍어 올려 주세요.';
+var GUIDE_H='1. 후드 전면 전체 [브랜드] 사진을 1장 찍어 주세요.<br>2. 후드 필터를 탈거하시고 후드 안쪽 제품 스티커 사진을 1장 찍어 주세요.<br>3. 후드 아래 필터가 다 나오도록 1장 찍어 주세요.';
 var photos=[];   // {file,url}
 var $=function(s){return document.querySelector(s);};
 var f=$('#f'),err=$('#err');
@@ -31,16 +31,16 @@ function hasH(){var v=item();return v==='hood'||v==='both';}
 function qv(n){var el=f.elements[n];return el?Math.max(0,parseInt(el.value,10)||0):0;}
 function buildQty(){
   var h='';
-  if(hasS())h+='<label>걸름망 세트 수량<input name="qtyS" type="number" inputmode="numeric" min="1" value="1"></label>';
-  if(hasH())h+='<label>후드 판넬 수량(장)<input name="qtyH" type="number" inputmode="numeric" min="1" value="1"></label>';
+  if(hasS())h+='<label>탈수기 걸름망 세트 수량<input name="qtyS" type="number" inputmode="numeric" min="1" value="1"></label>';
+  if(hasH())h+='<label>후드 필터 판넬 수량(장)<input name="qtyH" type="number" inputmode="numeric" min="1" value="1"></label>';
   $('#qtyBox').innerHTML=h;
   $('#qtyBox').querySelectorAll('input').forEach(function(i){i.oninput=updPrice;});
   updPrice();
 }
 function calc(){
   var l=[],t=0;
-  if(hasS()){var a=qv('qtyS')*PR.s;t+=a;l.push(['걸름망 세트 '+won(PR.s)+' × '+qv('qtyS'),a]);}
-  if(hasH()){var b=qv('qtyH')*PR.hb;t+=b;l.push(['후드 판넬(기본 사이즈) '+won(PR.hb)+' × '+qv('qtyH'),b]);}
+  if(hasS()){var a=qv('qtyS')*PR.s;t+=a;l.push(['탈수기 걸름망 세트 '+won(PR.s)+' × '+qv('qtyS'),a]);}
+  if(hasH()){var b=qv('qtyH')*PR.hb;t+=b;l.push(['후드 필터 판넬(기본 사이즈) '+won(PR.hb)+' × '+qv('qtyH'),b]);}
   return {lines:l,total:t};
 }
 function updPrice(){
@@ -55,8 +55,8 @@ function updPrice(){
 /* 품목 선택 → 안내 + 사진 영역 */
 f.querySelectorAll('[name=item]').forEach(function(r){r.onchange=function(){
   var v=item();$('#pickHint').hidden=true;$('#s-photos').hidden=false;
-  var g='';if(v==='strainer'||v==='both')g+='<p class="guide"><b>걸름망</b> · '+GUIDE_S+'</p>';
-  if(v==='hood'||v==='both')g+='<p class="guide"><b>후드 판넬</b><br>'+GUIDE_H+'</p>';
+  var g='';if(v==='strainer'||v==='both')g+='<p class="guide"><b>탈수기 걸름망</b> · '+GUIDE_S+'</p>';
+  if(v==='hood'||v==='both')g+='<p class="guide"><b>후드 필터 판넬</b><br>'+GUIDE_H+'</p>';
   $('#guideTxt').innerHTML=g;renderPhotos();buildQty();
 };});
 
@@ -110,7 +110,7 @@ function validate(){
     var el=f.elements[n],ok=el.value.trim()!==''&&(el.type!=='number'||+el.value>=1);
     el.classList.toggle('bad',!ok);if(!ok)miss.push({name:'이름',phone:'연락처',address:'주소',pyeong:'평수'}[n]);
   });
-  [['qtyS','걸름망 수량'],['qtyH','후드 판넬 수량']].forEach(function(q){var el=f.elements[q[0]];if(el){var ok=qv(q[0])>=1;el.classList.toggle('bad',!ok);if(!ok)miss.push(q[1]);}});
+  [['qtyS','탈수기 걸름망 수량'],['qtyH','후드 필터 판넬 수량']].forEach(function(q){var el=f.elements[q[0]];if(el){var ok=qv(q[0])>=1;el.classList.toggle('bad',!ok);if(!ok)miss.push(q[1]);}});
   var ph=f.elements.phone.value.replace(/\D/g,'');
   if(ph&&ph.length<9){f.elements.phone.classList.add('bad');if(miss.indexOf('연락처')<0)miss.push('연락처(숫자를 확인해 주세요)');}
   if(!$('#retOk').checked){$('#retbox').classList.add('bad');miss.push('반품 안내 확인 체크');}
@@ -214,7 +214,7 @@ f.onsubmit=function(e){
 };
 function showDone(fd,photos,r){
   var h='';
-  [['이름',fd.name],['연락처',fd.phone],['주소',(fd.zip?'('+fd.zip+') ':'')+fd.address],['평수',fd.pyeong+'평'],['품목',fd.itemLabel]].concat(fd.qtyStrainer?[['걸름망 수량',fd.qtyStrainer+'세트']]:[]).concat(fd.qtyHood?[['후드 수량',fd.qtyHood+'장']]:[]).concat([['예상 금액',won(+fd.estimatedTotal)+' (기본 사이즈 기준)']]).forEach(function(x){h+='<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>';});
+  [['이름',fd.name],['연락처',fd.phone],['주소',(fd.zip?'('+fd.zip+') ':'')+fd.address],['평수',fd.pyeong+'평'],['품목',fd.itemLabel]].concat(fd.qtyStrainer?[['탈수기 걸름망 수량',fd.qtyStrainer+'세트']]:[]).concat(fd.qtyHood?[['후드 수량',fd.qtyHood+'장']]:[]).concat([['예상 금액',won(+fd.estimatedTotal)+' (기본 사이즈 기준)']]).forEach(function(x){h+='<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>';});
   h+='<dt>사진</dt><dd>'+photos.map(function(p){return '<img alt="" src="'+p.url+'">';}).join('')+'</dd>';
   $('#sum').innerHTML=h;
   var q=!!(r&&r.queued);
@@ -248,6 +248,7 @@ tryFlush();pendingCount().then(function(n){window.onQueueChange(n);});
   var hrs=(SHOP_CONFIG.HOURS||'').trim();
   ['call','call2'].forEach(function(id){var a=$('#'+id);
     a.href='tel:'+ph.replace(/[^\d+]/g,'');a.textContent='문의 전화 '+ph+(hrs?'  ('+hrs+')':'');a.hidden=false;});
+  [].forEach.call(document.querySelectorAll('.calltip'),function(t){t.hidden=false;});
 })();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
