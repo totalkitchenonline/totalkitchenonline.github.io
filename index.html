@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#293326">
 <meta name="robots" content="noindex">
-<title>주방용품 간편 접수</title>
+<title>토탈키친 온라인 · 간편 접수</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -25,10 +25,12 @@
     <h2>구매할 품목 선택</h2>
     <div class="seg" id="seg">
       <label><input type="radio" name="item" value="strainer"><span>탈수기 걸름망<small data-p="S"></small></span></label>
-      <label><input type="radio" name="item" value="hood"><span>후드 필터 판넬<small data-p="H"></small></span></label>
+      <label><input type="radio" name="item" value="hood"><span>렌지 후드 판넬<small data-p="H"></small></span></label>
       <label><input type="radio" name="item" value="both"><span>둘 다<small>걸름망 + 후드</small></span></label>
     </div>
+    <div class="prod" id="prod" hidden></div>
     <p class="ship" id="ship"></p>
+    <p class="spnote" id="spNote" hidden>※ 특대·주문 제작 판넬은 입금 확인 후 제작에 들어가므로 취소·반품이 불가합니다.</p>
     <p class="hint" id="pickHint">품목을 선택하면 사진 안내가 나와요.</p>
   </section>
 
@@ -58,7 +60,6 @@
       <label>단지명 검색<input id="aQ" type="search" placeholder="예) 래미안, 푸르지오" autocomplete="off" disabled></label>
       <ul id="aList" class="alist" hidden></ul>
       <div id="aPick" class="apick" hidden></div>
-      <div id="aSz" class="asz" hidden><span>평형(전용면적) 선택</span><div id="aSzBtns" class="chips"></div></div>
       <p class="hint">※ 2000년 이전 준공 아파트는 목록에 있어도 별도 문의 요청</p>
     </div>
   </section>
@@ -72,19 +73,26 @@
       <button type="button" class="ghost" id="btnZip">우편번호 검색<br><small>(주소 검색)</small></button>
     </div>
     <label>주소 (아파트명 포함)<input name="address" autocomplete="street-address" placeholder="예) OO아파트 101동 1001호" required></label>
-    <div class="row">
-      <label>평수<input name="pyeong" type="number" inputmode="numeric" min="1" placeholder="예) 32" required></label>
-    <div class="row" id="qtyBox"></div>
+    <label id="pyWrap" hidden>평수 (대략)<input name="pyeong" placeholder="예) 30평대" maxlength="20" autocomplete="off"></label>
+    <div id="qtyBox"></div>
   </section>
 
   <div id="pcLayer" class="pcLayer" hidden><div class="pcBar"><b>주소 검색</b><button type="button" id="pcClose">닫기</button></div><div id="pcBox"></div></div>
   <div class="pricebox" id="pricebox" hidden></div>
+  <div class="infobox" id="infobox">
+    <div class="it">발송 안내</div>
+    <ul id="dispList"></ul>
+  </div>
   <div class="retbox" id="retbox">
     <div class="rt">주문 전 꼭 확인해 주세요</div>
     <ul id="retList"></ul>
-    <label class="ck"><input type="checkbox" id="retOk"><span>위 내용을 확인했습니다</span></label>
+    <label class="ck"><input type="checkbox" id="retOk"><span>위 안내 내용을 확인했습니다.</span></label>
+  </div>
+  <div class="privbox" id="privbox">
+    <label class="ck"><input type="checkbox" id="privOk"><span>주문·배송 안내를 위한 개인정보 수집 및 이용에 동의합니다. <button type="button" class="lnk" id="privView">[내용 보기]</button></span></label>
   </div>
   <div id="err" class="err" role="alert" hidden></div>
+  <p class="gonote">접수해 주시면 사진 확인 후 결제 및 배송 안내 문자를 드립니다.</p>
   <button type="submit" class="primary" id="go">접수하기</button>
 </form>
 
@@ -92,6 +100,8 @@
   <h2 id="doneT">접수가 완료되었어요</h2>
   <p id="doneId" class="hint"></p>
   <button type="button" class="primary" id="retry" hidden>다시 보내기</button>
+  <div class="paynote" id="paynote">입금 계좌는 접수 확인 후 문자(또는 전화)로 안내해 드립니다.<br>입금이 확인되면 발송해 드립니다.</div>
+  <p class="spnote" id="spNote2" hidden>※ 특대·주문 제작 판넬은 입금 확인 후 제작에 들어가므로 취소·반품이 불가합니다.</p>
   <dl id="sum"></dl>
   <div class="notice small">리모델링·제품 교체 세대는 별도 문의 요청</div>
   <a class="call" id="call2" href="#" hidden></a>
@@ -121,6 +131,16 @@
   </details>
 </section>
 </main>
+<div class="mdl" id="qtyDlg" hidden><div class="mbox"><div class="mt">수량을 한 번 더 확인해 주세요</div><p id="qtyDlgT"></p><div class="mbtn"><button type="button" class="ghost" id="qtyNo">수정하기</button><button type="button" class="primary" id="qtyYes">맞아요, 접수할게요</button></div></div></div>
+<div class="mdl" id="privDlg" hidden><div class="mbox"><div class="mt">개인정보 수집·이용 안내</div>
+<ul class="pl2">
+<li><b>수집 항목</b>: 이름, 연락처, 주소(우편번호), 평수(후드 판넬 주문 시), 첨부 사진</li>
+<li><b>이용 목적</b>: 주문 확인, 제품 확인(사진), 결제·배송 안내, 배송, 고객 문의 응대</li>
+<li><b>보관 기간</b>: 목적을 달성하면 지체 없이 삭제합니다. 다만 전자상거래 등 관련 법령에 따라 보관해야 하는 거래 기록은 해당 기간 동안 보관합니다.</li>
+<li><b>처리 위탁·보관 장소</b>: 접수 내용과 사진은 구글(Google) 서버(구글 시트·드라이브·Gmail)에 저장됩니다. 서버가 국외에 있을 수 있습니다.</li>
+<li><b>동의 거부</b>: 동의하지 않을 수 있으나, 동의하지 않으면 온라인 접수가 어렵습니다. 전화로 문의해 주세요.</li>
+</ul>
+<div class="mbtn"><button type="button" class="primary" id="privClose">닫기</button></div></div></div>
 <script src="config.js"></script>
 <script src="submit.js"></script>
 <script src="app.js"></script>

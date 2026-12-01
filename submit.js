@@ -41,7 +41,7 @@ function submitOrder(payload){
     return new Promise(function(res){setTimeout(function(){res({ok:true,demo:true,id:'DEMO-'+Date.now().toString(36).toUpperCase()});},700);});
   }
   var rec={id:_id(),ts:Date.now(),fields:payload.fields,photos:payload.photos.map(function(p){return {key:p.key,label:p.label,file:p.file};})};
-  return _put(rec).then(function(){return _send(rec);}).then(function(){_del(rec.id);_notify();return {ok:true,id:rec.id};})
+  return _put(rec).then(function(){return _send(rec);}).then(function(j){_del(rec.id);_notify();return {ok:true,id:rec.id,no:(j&&j.no)||''};})
     .catch(function(){_notify();return Promise.reject({queued:true,id:rec.id});});
 }
 
