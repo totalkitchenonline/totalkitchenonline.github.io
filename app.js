@@ -50,6 +50,7 @@ function buildQty(){
     i.onblur=function(){var n=parseInt(i.value,10);if(!(n>=1))n=1;n=Math.min(n,MAXQ);i.value=n;QKEEP[i.name]=n;updPrice();};
   });
   $('#pyWrap').hidden=!hasH();
+  renderSz();
   updPrice();
 }
 $('#qtyBox').addEventListener('click',function(e){
@@ -129,10 +130,10 @@ function validate(){
   var miss=[];
   if(!item())miss.push('품목 선택');
   else{var need=steps().length;if(photos.length<need){$('#s-photos').classList.add('bad');miss.push('사진 '+need+'장 이상 (현재 '+photos.length+'장)');}}
-  if(hasH()){var py=f.elements.pyeong,pok=py.value.trim()!=='';py.classList.toggle('bad',!pok);if(!pok)miss.push('평수(대략)');}
-  ['name','phone','address'].forEach(function(n){
+  if(hasH()){var py=f.elements.pyeong,pok=py.value.trim()!=='';py.classList.toggle('bad',!pok);if(!pok)miss.push('평수');}
+  ['name','phone','address','addr2'].forEach(function(n){
     var el=f.elements[n],ok=el.value.trim()!==''&&(el.type!=='number'||+el.value>=1);
-    el.classList.toggle('bad',!ok);if(!ok)miss.push({name:'이름',phone:'연락처',address:'주소'}[n]);
+    el.classList.toggle('bad',!ok);if(!ok)miss.push({name:'이름',phone:'연락처',address:'주소',addr2:'상세 주소(동·호수)'}[n]);
   });
   [['qtyS','탈수기 걸름망 수량'],['qtyH','렌지 후드 판넬 수량']].forEach(function(q){var el=f.elements[q[0]];if(el){var ok=qv(q[0])>=1;el.classList.toggle('bad',!ok);if(!ok)miss.push(q[1]);}});
   var ph=f.elements.phone.value.replace(/\D/g,'');
@@ -178,10 +179,22 @@ function pickApt(t){
   var sido=APT.idx[APT.sido][0],addr=[sido,t[0],t[2],t[1]].filter(Boolean).join(' ');
   var pk=$('#aPick');pk.hidden=false;pk.innerHTML='<b></b><button type="button" class="mini">다시 찾기</button>';
   pk.querySelector('b').textContent=addr;pk.querySelector('button').onclick=function(){clearPick();$('#aQ').value='';showList();};
-  f.elements.address.value=addr+' ';f.elements.address.classList.remove('bad');
-  f.elements.address.focus();
+  f.elements.address.value=addr;f.elements.address.classList.remove('bad');
+  renderSz();
+  f.elements.addr2.focus();
 }
-function clearPick(){APT.sel=null;APT.area=null;$('#aPick').hidden=true;}
+/* 평형(전용면적) 선택: 후드 판넬을 주문할 때만 보여 주고, 누르면 평수 칸에 자동 입력 */
+function renderSz(){
+  var z=$('#aSz'),box=$('#aSzBtns');
+  if(!APT||!APT.sel||!hasH()){z.hidden=true;box.innerHTML='';return;}
+  box.innerHTML='';
+  APT.sel[3].filter(function(a){return a[1]>0;}).forEach(function(a){
+    var b=document.createElement('button');b.type='button';b.className='chip'+(APT.area===a[0]?' on':'');b.textContent='전용 '+a[0]+'㎡ · 약 '+toPy(a[0])+'평';
+    b.onclick=function(){box.querySelectorAll('.chip').forEach(function(c){c.classList.remove('on');});b.classList.add('on');f.elements.pyeong.value=toPy(a[0])+'평';f.elements.pyeong.classList.remove('bad');APT.area=a[0];};
+    box.appendChild(b);});
+  z.hidden=!box.children.length;
+}
+function clearPick(){APT.sel=null;APT.area=null;$('#aPick').hidden=true;$('#aSz').hidden=true;$('#aSzBtns').innerHTML='';}
 
 
 /* ===== 우편번호·주소 검색 (카카오 우편번호 서비스, 무료·키 불필요) ===== */
@@ -202,8 +215,8 @@ function openPc(){
         var base=(d.userSelectedType==='J')?d.jibunAddress:d.roadAddress;
         var extra=(d.buildingName&&d.apartment==='Y')?' ('+d.buildingName+')':'';
         f.elements.zip.value=d.zonecode||'';
-        f.elements.address.value=base+extra+' ';f.elements.address.classList.remove('bad');
-        layer.hidden=true;f.elements.address.focus();
+        f.elements.address.value=base+extra;f.elements.address.classList.remove('bad');
+        layer.hidden=true;f.elements.addr2.focus();
       }
     }).embed(box);
   }).catch(function(){
@@ -239,7 +252,7 @@ f.onsubmit=function(e){
 $('#qtyNo').onclick=function(){$('#qtyDlg').hidden=true;var q=f.querySelector('.stp input');if(q)q.scrollIntoView({behavior:'smooth',block:'center'});};
 $('#qtyYes').onclick=function(){$('#qtyDlg').hidden=true;doSubmit();};
 function doSubmit(){
-  var v=item(),el=f.elements,fields={name:el.name.value.trim(),zip:el.zip.value,phone:el.phone.value.trim(),address:el.address.value.trim(),pyeong:hasH()?el.pyeong.value.trim():'',qtyStrainer:hasS()?String(qv('qtyS')):'',qtyHood:hasH()?String(qv('qtyH')):'',estimatedTotal:String(calc().total),estimateNote:'렌지 후드 판넬은 기본 사이즈 기준 · 특대는 사진 확인 후 확정',item:v,itemLabel:ITEM[v],aptCode:APT.sel?APT.sel[4]:'',aptExclusiveM2:APT.area||''};
+  var v=item(),el=f.elements,fields={name:el.name.value.trim(),zip:el.zip.value,phone:el.phone.value.trim(),address:(el.address.value.trim()+' '+el.addr2.value.trim()).trim(),pyeong:hasH()?el.pyeong.value.trim():'',qtyStrainer:hasS()?String(qv('qtyS')):'',qtyHood:hasH()?String(qv('qtyH')):'',estimatedTotal:String(calc().total),estimateNote:'렌지 후드 판넬은 기본 사이즈 기준 · 특대는 사진 확인 후 확정',item:v,itemLabel:ITEM[v],aptCode:APT.sel?APT.sel[4]:'',aptExclusiveM2:APT.area||''};
   var st=steps(),ph=photos.map(function(p,i){return {key:'photo_'+(i+1),label:(st[i]?st[i].t:'추가 사진'),file:p.file,url:p.url};});
   var go=$('#go');go.disabled=true;go.textContent='접수 중...';
   submitOrder({fields:fields,photos:ph}).then(function(r){
@@ -251,7 +264,7 @@ function doSubmit(){
 }
 function showDone(fd,photos,r){
   var h='';
-  [['이름',fd.name],['연락처',fd.phone],['주소',(fd.zip?'('+fd.zip+') ':'')+fd.address]].concat(fd.pyeong?[['평수(대략)',fd.pyeong]]:[]).concat([['품목',fd.itemLabel]]).concat(fd.qtyStrainer?[['탈수기 걸름망 수량',fd.qtyStrainer+'세트']]:[]).concat(fd.qtyHood?[['렌지 후드 판넬 수량',fd.qtyHood+'장']]:[]).concat([['예상 금액',won(+fd.estimatedTotal)+' (기본 사이즈 기준)']]).forEach(function(x){h+='<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>';});
+  [['이름',fd.name],['연락처',fd.phone],['주소',(fd.zip?'('+fd.zip+') ':'')+fd.address]].concat(fd.pyeong?[['평수',fd.pyeong]]:[]).concat([['품목',fd.itemLabel]]).concat(fd.qtyStrainer?[['탈수기 걸름망 수량',fd.qtyStrainer+'세트']]:[]).concat(fd.qtyHood?[['렌지 후드 판넬 수량',fd.qtyHood+'장']]:[]).concat([['예상 금액',won(+fd.estimatedTotal)+' (기본 사이즈 기준)']]).forEach(function(x){h+='<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>';});
   h+='<dt>사진</dt><dd>'+photos.map(function(p){return '<img alt="" src="'+p.url+'">';}).join('')+'</dd>';
   $('#sum').innerHTML=h;
   var q=!!(r&&r.queued);
