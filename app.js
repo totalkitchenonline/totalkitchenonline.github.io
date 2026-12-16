@@ -224,6 +224,7 @@ function openPc(){
   });
 }
 $('#btnZip').onclick=openPc;
+$('#btnZip2').onclick=openPc;
 $('#pcClose').onclick=function(){$('#pcLayer').hidden=true;};
 
 (CF.RETURN_LINES||[]).forEach(function(t){var li=document.createElement('li');li.textContent=t;$('#retList').appendChild(li);});
@@ -329,6 +330,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
     var u=location.origin+location.pathname.replace(/index\.html$/,'');
     var txt='[토탈키친 온라인 TOTAL KITCHEN] 싱크대 탈수기 걸름망 / 주방 렌지 후드 판넬\n치수 잴 필요 없이 사진만 찍어 올리면, 사진 확인 후 맞는 제품으로 보내드립니다.\n주문하기 👉 '+u;
     if(navigator.share){navigator.share({title:'토탈키친 온라인',text:txt}).catch(function(){});return;}
-    copy(txt).then(function(){say('주문 링크와 안내 문구가 복사되었습니다. 카톡이나 문자에 붙여넣기 해주세요.');},function(){say('복사하지 못했어요. 주소: '+u);});
+    copy(txt).then(function(){say('주문 링크와 안내 문구가 복사되었습니다. 카톡이나 문자에 붙여넣기 해 주세요.');},function(){say('복사하지 못했어요. 주소: '+u);});
   });
 })();

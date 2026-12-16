@@ -149,3 +149,8 @@ input[readonly]{background:#f4f4ee}
 .mbtn{display:flex;gap:8px}.mbtn button{flex:1;padding:13px 6px;font-size:15px}
 .pl2{margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.6}
 .pl2 li{margin-bottom:6px}
+
+/* 아파트 찾기 옆 주소 검색 버튼 */
+.aptHead{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.aptHead .aptT{flex:1;margin:0}
+.aptHead .aptZip{width:auto;flex:none;padding:8px 12px;font-size:13px;line-height:1.25}
