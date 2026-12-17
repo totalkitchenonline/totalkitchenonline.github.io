@@ -14,6 +14,29 @@ var lb=document.createElement('div');lb.id='lb';lb.hidden=true;lb.innerHTML='<im
 lb.onclick=function(){lb.hidden=true;};
 document.addEventListener('click',function(e){var t=e.target;if(t.classList&&t.classList.contains('ex')){lb.querySelector('img').src=t.dataset.src;lb.hidden=false;}});
 
+/* ===== 관리자가 바꾼 예시·상품 사진 (없으면 examples 폴더의 기본 사진) ===== */
+var EX={},EXKEY='tko.ex',EXOK=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+function exCache(){try{return JSON.parse(localStorage.getItem(EXKEY)||'{}')||{};}catch(e){return {};}}
+function exSet(m){Object.keys(EX).forEach(function(k){delete EX[k];});Object.keys(m).forEach(function(k){if(m[k]&&EXOK.test(m[k].data||''))EX[k]=m[k].data;});}
+function exSrc(n){return EX[n]||('examples/'+n+'.jpg');}
+function applyEx(){
+  var l=document.querySelectorAll('img[data-slot]');
+  for(var i=0;i<l.length;i++){var s=exSrc(l[i].getAttribute('data-slot'));l[i].src=s;if(l[i].classList.contains('ex'))l[i].dataset.src=s;}
+}
+exSet(exCache());
+(function(){
+  var ep=((typeof SHOP_CONFIG!=='undefined'&&SHOP_CONFIG.ENDPOINT)||'').trim();if(!ep)return;
+  var c=exCache(),have=Object.keys(c).map(function(k){return k+':'+c[k].v;}).join(',');
+  fetch(ep+(ep.indexOf('?')<0?'?':'&')+'action=examples&have='+encodeURIComponent(have)).then(function(r){return r.json();}).then(function(j){
+    if(!j||j.ok!==true||!j.ex)return;
+    var n={};
+    Object.keys(j.ex).forEach(function(k){var s=j.ex[k];if(s&&s.data)n[k]={v:s.v,data:s.data};else if(s&&c[k]&&String(c[k].v)===String(s.v))n[k]=c[k];});
+    try{localStorage.setItem(EXKEY,JSON.stringify(n));}catch(e){}
+    exSet(n);applyEx();
+  }).catch(function(){});
+})();
+window.TKX={EX:EX,exSrc:exSrc,applyEx:applyEx,exSet:exSet,EXKEY:EXKEY};
+
 function item(){var r=f.querySelector('[name=item]:checked');return r?r.value:'';}
 function steps(){var v=item();return v==='strainer'?ST_S:v==='hood'?ST_H:v==='both'?ST_S.concat(ST_H):[];}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -79,7 +102,7 @@ f.querySelectorAll('[name=item]').forEach(function(r){r.onchange=function(){
   var g='';if(v==='strainer'||v==='both')g+='<p class="guide"><b>탈수기 걸름망</b> · '+GUIDE_S+'</p>';
   if(v==='hood'||v==='both')g+='<p class="guide"><b>렌지 후드 판넬</b><br>'+GUIDE_H+'</p>';
   $('#guideTxt').innerHTML=g;
-  var pb=$('#prod');pb.innerHTML=(PRODIMG[v]||[]).map(function(n){return '<img alt="'+PRODALT[n]+'" src="examples/'+n+'.jpg">';}).join('');pb.hidden=!pb.innerHTML;
+  var pb=$('#prod');pb.innerHTML=(PRODIMG[v]||[]).map(function(n){return '<img alt="'+PRODALT[n]+'" data-slot="'+n+'" src="'+exSrc(n)+'">';}).join('');pb.hidden=!pb.innerHTML;
   $('#spNote').hidden=!hasH();
   renderPhotos();buildQty();
 };});
@@ -88,7 +111,7 @@ function renderPhotos(){
   var st=steps(),n=photos.length;
   $('#steps').innerHTML=st.map(function(x,i){
     var done=n>i;
-    return '<li class="'+(done?'ok':'')+'"><span class="no">'+(i+1)+'</span><div class="st"><div class="stt">'+esc(x.t)+(done?' <em>완료</em>':'')+'</div><div class="exs">'+x.ex.map(function(e){return '<img class="ex" alt="예시 사진" data-src="examples/'+e+'.jpg" src="examples/'+e+'.jpg">';}).join('')+'</div></div></li>';
+    return '<li class="'+(done?'ok':'')+'"><span class="no">'+(i+1)+'</span><div class="st"><div class="stt">'+esc(x.t)+(done?' <em>완료</em>':'')+'</div><div class="exs">'+x.ex.map(function(e){return '<img class="ex" alt="예시 사진" data-slot="'+e+'" data-src="'+exSrc(e)+'" src="'+exSrc(e)+'">';}).join('')+'</div></div></li>';
   }).join('');
   $('#cnt').textContent='첨부 '+n+'장 / 권장 '+st.length+'장 · 최대 '+MAX+'장';
   $('#thumbs').innerHTML='';

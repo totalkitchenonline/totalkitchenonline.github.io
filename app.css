@@ -154,3 +154,20 @@ input[readonly]{background:#f4f4ee}
 .aptHead{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
 .aptHead .aptT{flex:1;margin:0}
 .aptHead .aptZip{width:auto;flex:none;padding:8px 12px;font-size:13px;line-height:1.25}
+
+/* 관리자 모드 (사장님만 보임) */
+.foot{text-align:center;padding:6px 0 24px}
+#admBtn{border:0;background:none;color:#889;font-size:12px;text-decoration:underline;padding:8px}
+#admBtn[hidden]{display:none}
+.admRow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
+.admRow img{width:84px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);background:#eee;flex:none}
+.admRow.busy{opacity:.5;pointer-events:none}
+.admT{flex:1;min-width:0}.admT b{display:block;font-size:14px}.admT small{color:#667;font-size:12px}
+.admB{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.admB .ghost{width:auto;padding:7px 11px;font-size:13px;border-radius:9px;cursor:pointer}
+.admHint{font-size:13px!important;color:#556;margin:0 0 8px!important}
+.admErr{color:#c0392b;font-weight:700;font-size:14px!important;margin:0 0 8px!important}
+.admList{max-height:52vh;overflow:auto;margin-bottom:12px}
+.admFoot{text-align:center;margin:12px 0 0!important}
+.admToast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;z-index:30;max-width:90%;text-align:center}
+.mbox .mbtn{display:flex;gap:10px;margin-top:12px}.mbox .mbtn button{flex:1}
