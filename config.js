@@ -1,6 +1,6 @@
 /* 가게 정보·가격 - 여기만 고치세요. 비워 두면 해당 문의 버튼은 화면에 나오지 않습니다. */
 var SHOP_CONFIG={
-  ENDPOINT:'https://script.google.com/macros/s/AKfycbwYBJYnGDrJ0Zz4rRIHDDdpgEq7uhva8jr_83676UnJJ4qxWNN8muSEiwp7YyrAHNOQ/exec',     // 접수 받는 주소(구글 시트 웹 앱 URL). 비워 두면 시험 모드입니다.
+  ENDPOINT:'https://script.google.com/macros/s/AKfycbyUXxqfpQolRjRpgy8ucQVknlXaYKWgzoxR3VRqf_-L6ebtMgbnYQccn7yGBJlfkffC2w/exec',     // 접수 받는 주소(구글 시트 웹 앱 URL). 비워 두면 시험 모드입니다.
   PHONE:'010-9398-8563',        // 문의 전화번호
   HOURS:'평일 9시~18시',        // 상담 시간(선택, 비워도 됨)
   PRICE_STRAINER_SET:35000,   // 탈수기 걸름망 세트
