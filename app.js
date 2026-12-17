@@ -35,7 +35,7 @@ exSet(exCache());
     exSet(n);applyEx();
   }).catch(function(){});
 })();
-window.TKX={EX:EX,exSrc:exSrc,applyEx:applyEx,exSet:exSet,EXKEY:EXKEY};
+window.TKX={loadImg:null,EX:EX,exSrc:exSrc,applyEx:applyEx,exSet:exSet,EXKEY:EXKEY};
 
 function item(){var r=f.querySelector('[name=item]:checked');return r?r.value:'';}
 function steps(){var v=item();return v==='strainer'?ST_S:v==='hood'?ST_H:v==='both'?ST_S.concat(ST_H):[];}
@@ -117,34 +117,63 @@ function renderPhotos(){
   $('#thumbs').innerHTML='';
   photos.forEach(function(p,i){
     var d=document.createElement('div');d.className='th';
-    d.innerHTML='<img alt="첨부 사진 '+(i+1)+'" src="'+p.url+'"><span class="lab">'+(i+1)+'</span><button type="button" aria-label="삭제">삭제</button>';
-    d.querySelector('button').onclick=function(){URL.revokeObjectURL(p.url);photos.splice(i,1);renderPhotos();};
+    d.innerHTML='<img alt="첨부 사진 '+(i+1)+'" src="'+p.url+'"><span class="lab">'+(i+1)+'</span><button type="button" class="rot" aria-label="사진 돌리기">돌리기</button><button type="button" class="del" aria-label="삭제">삭제</button>';
+    d.querySelector('.del').onclick=function(){URL.revokeObjectURL(p.url);photos.splice(i,1);renderPhotos();savePhotos();};
+    d.querySelector('.rot').onclick=function(){
+      if(p.busy)return;p.busy=true;d.classList.add('busy');
+      rotateBlob(p.file).then(function(b){URL.revokeObjectURL(p.url);p.file=b;p.url=URL.createObjectURL(b);p.busy=false;renderPhotos();savePhotos();})
+        .catch(function(){p.busy=false;d.classList.remove('busy');err.hidden=false;err.textContent='사진을 돌리지 못했어요. 삭제 후 다시 찍어 주세요.';});
+    };
     $('#thumbs').appendChild(d);
   });
   var full=n>=MAX;$('#btnCam').classList.toggle('off',full);$('#btnAlb').classList.toggle('off',full);$('#inCam').disabled=full;$('#inAlb').disabled=full;
   $('#s-photos').classList.remove('bad');
 }
-/* 사진 축소(긴 변 1600px, JPEG) - 업로드 용량 절감 */
-function shrink(file){
-  return new Promise(function(res){
+/* ===== 사진 처리: 읽기(방향 자동 보정) → 긴 변 1280px JPEG 로 축소 → 필요하면 90도 돌리기 ===== */
+function loadImg(file){
+  function viaImg(){return new Promise(function(res,rej){
     var img=new Image(),u=URL.createObjectURL(file);
-    img.onload=function(){
-      var m=1280,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');
-      c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
-      c.toBlob(function(b){res(b||file);},'image/jpeg',.8);
-    };
-    img.onerror=function(){URL.revokeObjectURL(u);res(file);};
+    img.onload=function(){URL.revokeObjectURL(u);res({s:img,w:img.naturalWidth||img.width,h:img.naturalHeight||img.height});};
+    img.onerror=function(){URL.revokeObjectURL(u);rej(new Error('decode'));};
     img.src=u;
+  });}
+  if(!window.createImageBitmap)return viaImg();
+  return createImageBitmap(file,{imageOrientation:'from-image'}).catch(function(){return createImageBitmap(file);})
+    .then(function(b){return {s:b,w:b.width,h:b.height,close:function(){try{b.close();}catch(e){}}};}).catch(viaImg);
+}
+function toJpeg(c,q){return new Promise(function(res,rej){c.toBlob(function(b){b&&b.size>0?res(b):rej(new Error('blob'));},'image/jpeg',q);});}
+function shrink(file){
+  return loadImg(file).then(function(im){
+    if(!(im.w>0&&im.h>0)){if(im.close)im.close();throw new Error('size');}
+    var m=1280,sc=Math.min(1,m/Math.max(im.w,im.h)),c=document.createElement('canvas'),x;
+    c.width=Math.max(1,Math.round(im.w*sc));c.height=Math.max(1,Math.round(im.h*sc));
+    x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im.s,0,0,c.width,c.height);
+    if(im.close)im.close();
+    return toJpeg(c,.8);
+  });
+}
+function rotateBlob(file){
+  return loadImg(file).then(function(im){
+    var c=document.createElement('canvas'),x;c.width=im.h;c.height=im.w;
+    x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(im.s,-im.w/2,-im.h/2);
+    if(im.close)im.close();
+    return toJpeg(c,.85);
   });
 }
 function addFiles(list){
   var arr=Array.prototype.slice.call(list||[]),room=MAX-photos.length;
   if(!arr.length)return;
-  if(arr.length>room){err.hidden=false;err.textContent='사진은 최대 '+MAX+'장까지 올릴 수 있어요. '+room+'장만 추가했어요.';arr=arr.slice(0,room);}
-  else err.hidden=true;
-  Promise.all(arr.map(shrink)).then(function(bs){bs.forEach(function(b){photos.push({file:b,url:URL.createObjectURL(b)});});renderPhotos();});
+  var msg='';
+  if(arr.length>room){msg='사진은 최대 '+MAX+'장까지 올릴 수 있어요. '+room+'장만 추가했어요.';arr=arr.slice(0,room);}
+  err.hidden=true;
+  Promise.all(arr.map(function(f1){return shrink(f1).then(function(b){return b;},function(){return null;});})).then(function(bs){
+    var bad=0;bs.forEach(function(b){if(b)photos.push({file:b,url:URL.createObjectURL(b)});else bad++;});
+    if(bad)msg=(msg?msg+' ':'')+'읽지 못한 사진 '+bad+'장이 있어요. 다른 사진으로 다시 올려 주세요.';
+    if(msg){err.hidden=false;err.textContent=msg;}
+    renderPhotos();savePhotos();
+  });
 }
+window.TKX.loadImg=loadImg;
 $('#inCam').onchange=function(e){addFiles(e.target.files);e.target.value='';};
 $('#inAlb').onchange=function(e){addFiles(e.target.files);e.target.value='';};
 
@@ -225,13 +254,19 @@ var PC_SRC='https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'
 function loadPostcode(){
   return new Promise(function(res,rej){
     if(window.daum&&window.daum.Postcode)return res();
-    var s=document.createElement('script');s.src=PC_SRC;s.onload=function(){res();};s.onerror=function(){rej();};document.head.appendChild(s);
+    var s=document.createElement('script');s.src=PC_SRC;var tm=setTimeout(function(){rej();},12000);s.onload=function(){clearTimeout(tm);res();};s.onerror=function(){clearTimeout(tm);rej();};document.head.appendChild(s);
   });
 }
+function sizePc(){
+  var bar=document.querySelector('.pcBar'),hh=window.innerHeight||document.documentElement.clientHeight||600;
+  $('#pcBox').style.height=Math.max(300,hh-(bar?bar.offsetHeight:48))+'px';
+}
+window.addEventListener('resize',function(){if(!$('#pcLayer').hidden)sizePc();});
 function openPc(){
   var layer=$('#pcLayer'),box=$('#pcBox');
   loadPostcode().then(function(){
     box.innerHTML='';layer.hidden=false;
+    sizePc();
     new daum.Postcode({
       width:'100%',height:'100%',
       oncomplete:function(d){
@@ -287,6 +322,7 @@ function doSubmit(){
   }).then(function(){go.disabled=false;go.textContent='접수하기';});
 }
 function showDone(fd,photos,r){
+  clearDraft();
   var h='';
   [['이름',fd.name],['연락처',fd.phone],['주소',(fd.zip?'('+fd.zip+') ':'')+fd.address]].concat(fd.pyeong?[['평수',fd.pyeong]]:[]).concat([['품목',fd.itemLabel]]).concat(fd.qtyStrainer?[['탈수기 걸름망 수량',fd.qtyStrainer+'세트']]:[]).concat(fd.qtyHood?[['렌지 후드 판넬 수량',fd.qtyHood+'장']]:[]).concat([['예상 금액',won(+fd.estimatedTotal)+' (기본 사이즈 기준)']]).forEach(function(x){h+='<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>';});
   h+='<dt>사진</dt><dd>'+photos.map(function(p){return '<img alt="" src="'+p.url+'">';}).join('')+'</dd>';
@@ -300,6 +336,7 @@ function showDone(fd,photos,r){
   err.hidden=true;f.hidden=true;$('#done').hidden=false;window.scrollTo(0,0);
 }
 $('#again').onclick=function(){
+  clearDraft();draftOff=false;
   photos.forEach(function(p){URL.revokeObjectURL(p.url);});photos=[];
   f.reset();QKEEP={qtyS:1,qtyH:1};$('#retOk').checked=false;$('#privOk').checked=false;$('#prod').hidden=true;$('#spNote').hidden=true;$('#pyWrap').hidden=true;$('#s-photos').hidden=true;$('#pickHint').hidden=false;renderPhotos();buildQty();clearPick();$('#aSido').value='';$('#aSido').onchange();
   err.hidden=true;$('#done').hidden=true;f.hidden=false;window.scrollTo(0,0);
@@ -317,6 +354,37 @@ window.addEventListener('online',tryFlush);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)tryFlush();});
 tryFlush();pendingCount().then(function(n){window.onQueueChange(n);});
 
+
+/* ===== 작성 중인 내용 임시 저장 (카메라를 켜다가 화면이 새로 고쳐져도 입력·사진이 남도록) ===== */
+var DKEY='tko.draft',DFIELDS=['name','phone','zip','address','addr2','pyeong'],dT=null,draftOff=false;
+function dOpen(){return new Promise(function(res,rej){if(!window.indexedDB)return rej();var r=indexedDB.open('tk-draft',1);r.onupgradeneeded=function(){r.result.createObjectStore('ph');};r.onsuccess=function(){res(r.result);};r.onerror=function(){rej();};});}
+function savePhotos(){dOpen().then(function(db){var t=db.transaction('ph','readwrite'),st=t.objectStore('ph');st.clear();photos.forEach(function(p,i){st.put(p.file,i);});}).catch(function(){});}
+function loadPhotos(){return dOpen().then(function(db){return new Promise(function(res){var r=db.transaction('ph').objectStore('ph').getAll();r.onsuccess=function(){res(r.result||[]);};r.onerror=function(){res([]);};});}).catch(function(){return [];});}
+function saveDraft(){
+  if(draftOff)return;
+  try{
+    var v={},any=false;DFIELDS.forEach(function(n){var el=f.elements[n];if(el&&el.value){v[n]=el.value;any=true;}});
+    var it=item();if(!it&&!any){localStorage.removeItem(DKEY);return;}
+    localStorage.setItem(DKEY,JSON.stringify({t:Date.now(),item:it,v:v,q:{qtyS:QKEEP.qtyS,qtyH:QKEEP.qtyH}}));
+  }catch(e){}
+}
+function clearDraft(){clearTimeout(dT);draftOff=true;try{localStorage.removeItem(DKEY);}catch(e){}dOpen().then(function(db){db.transaction('ph','readwrite').objectStore('ph').clear();}).catch(function(){});}
+function schedDraft(){clearTimeout(dT);dT=setTimeout(saveDraft,400);}
+f.addEventListener('input',schedDraft);f.addEventListener('change',schedDraft);
+document.addEventListener('visibilitychange',function(){if(document.hidden)saveDraft();});
+window.addEventListener('pagehide',saveDraft);
+(function(){
+  var d=null;try{d=JSON.parse(localStorage.getItem(DKEY)||'null');}catch(e){}
+  if(!d||!d.t||Date.now()-d.t>12*3600*1000)return;
+  var back=false;
+  if(d.q){QKEEP.qtyS=Math.max(1,+d.q.qtyS||1);QKEEP.qtyH=Math.max(1,+d.q.qtyH||1);}
+  if(d.item){var r=f.querySelector('[name=item][value="'+d.item+'"]');if(r){r.checked=true;r.onchange();back=true;}}
+  DFIELDS.forEach(function(n){var el=f.elements[n];if(el&&d.v&&d.v[n]){el.value=d.v[n];back=true;}});
+  loadPhotos().then(function(l){if(!l.length)return;l.forEach(function(b){photos.push({file:b,url:URL.createObjectURL(b)});});renderPhotos();noteBack();});
+  function noteBack(){var n=document.createElement('p');n.className='hint';n.style.cssText='margin:0 0 10px;color:#2e7d4f;font-weight:700';n.textContent='작성하던 내용을 불러왔어요.';f.insertBefore(n,f.firstChild);setTimeout(function(){n.remove();},6000);}
+  if(back)noteBack();
+})();
+
 /* 문의 전화 버튼 (config.js 에 번호가 있을 때만 표시) */
 (function(){
   var ph=(typeof SHOP_CONFIG!=='undefined'&&SHOP_CONFIG.PHONE||'').trim();if(!ph)return;
@@ -325,7 +393,18 @@ tryFlush();pendingCount().then(function(n){window.onQueueChange(n);});
     a.href='tel:'+ph.replace(/[^\d+]/g,'');a.textContent='문의 전화 '+ph+(hrs?'  ('+hrs+')':'');a.hidden=false;});
   [].forEach.call(document.querySelectorAll('.calltip'),function(t){t.hidden=false;});
 })();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+if('serviceWorker' in navigator){
+  var hadSW=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+    function upd(){try{reg.update();}catch(e){}}upd();
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)upd();});
+  }).catch(function(){});
+  /* 새 버전이 적용되면, 아직 아무것도 입력하지 않았을 때만 자동으로 새로 고침합니다 */
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!hadSW||window.__rl)return;
+    if(!item()&&f.elements.name.value===''&&$('#done').hidden){window.__rl=1;location.reload();}
+  });
+}
 })();
 
 /* 홈 화면 추가 · 주소 공유 */

@@ -69,6 +69,8 @@ select{display:block;width:100%;margin-top:4px;padding:13px;font-size:16px;borde
 .th img{width:100%;height:100%;object-fit:cover;display:block}
 .th .lab{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;min-width:22px;height:22px;text-align:center;line-height:22px;font-size:12px;font-weight:700}
 .th button{position:absolute;right:4px;bottom:4px;border:0;background:rgba(255,255,255,.92);border-radius:8px;padding:5px 9px;font-size:12px;color:#c0392b}
+.th .rot{right:auto;left:4px;color:#334}
+.th.busy{opacity:.5;pointer-events:none}
 .addrow{display:flex;flex-direction:column;gap:8px}
 .card.bad{border-color:#c0392b;background:#fff6f5}
 
@@ -92,7 +94,7 @@ select{display:block;width:100%;margin-top:4px;padding:13px;font-size:16px;borde
 .zipRow .ghost{width:auto;flex:none;padding:10px 14px;font-size:14px;line-height:1.25;height:50px}
 .zipRow .ghost small{font-weight:400;font-size:11px}
 input[readonly]{background:#f4f4ee}
-.pcLayer{position:fixed;inset:0;z-index:10;background:#fff;display:flex;flex-direction:column}
+.pcLayer{position:fixed;inset:0;height:100vh;height:100dvh;z-index:10;background:#fff;display:flex;flex-direction:column}
 .pcBar{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--g);color:#fff}
 .pcBar button{border:0;background:#fff;color:var(--g);font-weight:700;border-radius:8px;padding:8px 14px}
 #pcBox{flex:1;min-height:0}
@@ -157,7 +159,7 @@ input[readonly]{background:#f4f4ee}
 
 /* 관리자 모드 (사장님만 보임) */
 .foot{text-align:center;padding:6px 0 24px}
-#admBtn{border:0;background:none;color:#889;font-size:12px;text-decoration:underline;padding:8px}
+#admBtn{border:0;background:none;color:#889;font-size:13px;text-decoration:underline;padding:14px 18px}
 #admBtn[hidden]{display:none}
 .admRow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
 .admRow img{width:84px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);background:#eee;flex:none}
@@ -171,3 +173,6 @@ input[readonly]{background:#f4f4ee}
 .admFoot{text-align:center;margin:12px 0 0!important}
 .admToast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;z-index:30;max-width:90%;text-align:center}
 .mbox .mbtn{display:flex;gap:10px;margin-top:12px}.mbox .mbtn button{flex:1}
+
+.admRow a{color:#1a5fb4;font-weight:700}
+.admRow .tel{display:inline-block;padding:2px 0}

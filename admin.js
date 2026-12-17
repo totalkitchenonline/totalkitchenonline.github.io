@@ -1,5 +1,5 @@
 /* 관리자 모드: 사진 관리 + 접수항목보기
-- 손님 화면에는 보이지 않습니다. 관리자 주소(주소 뒤에 ?admin=1)로 한 번 열면 이 폰·PC에서만 '관리자' 버튼이 나타납니다.
+- 손님 화면에는 보이지 않습니다. ① 주소 뒤에 ?admin=1 을 붙여 한 번 열거나 ② (앱·휴대폰) 맨 위 로고를 5번 연속 누르면 '관리자' 버튼이 나타납니다.
 - 비밀번호는 앱에 들어 있지 않고, 구글 스크립트(서버)에서만 확인합니다.
  */
 (function(){
@@ -14,8 +14,9 @@ var SLOTS=[
   ['prod-hood','상품 사진 · 렌지 후드 판넬']
 ];
 var btn=document.getElementById('admBtn');if(!btn||!X)return;
-try{if(/[?&]admin=1/.test(location.search))localStorage.setItem('tko.adm','1');}catch(e){}
-function vis(){try{return !!localStorage.getItem('tko.adm');}catch(e){return /[?&]admin=1/.test(location.search);}}
+var forced=/[?&]admin=1/.test(location.search)||/#admin/.test(location.hash);
+try{if(forced)localStorage.setItem('tko.adm','1');}catch(e){}
+function vis(){if(forced)return true;try{return !!localStorage.getItem('tko.adm');}catch(e){return false;}}
 btn.hidden=!vis();
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function getPw(){try{return sessionStorage.getItem('tko.pw')||'';}catch(e){return '';}}
@@ -58,6 +59,12 @@ function login(msg){
 }
 
 function shrink(file){
+  var L=X.loadImg;
+  if(L)return L(file).then(function(im){
+    var s=Math.min(1,900/Math.max(im.w,im.h)),w=Math.max(1,Math.round(im.w*s)),h=Math.max(1,Math.round(im.h*s)),c=document.createElement('canvas'),x;
+    c.width=w;c.height=h;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im.s,0,0,w,h);if(im.close)im.close();
+    return c.toDataURL('image/jpeg',0.75);
+  });
   return new Promise(function(res,rej){
     var img=new Image(),u=URL.createObjectURL(file);
     img.onload=function(){
@@ -82,7 +89,7 @@ function tabBarHtml(active){
 function bindCommonFooter(b){
   b.querySelector('#aClose').onclick=close;
   b.querySelector('#aOut').onclick=function(){setPw('');close();toast('로그아웃했어요.');};
-  b.querySelector('#aHide').onclick=function(){setPw('');try{localStorage.removeItem('tko.adm');}catch(e){}btn.hidden=true;close();toast('관리자 버튼을 숨겼어요. 다시 보려면 주소 뒤에 ?admin=1 을 붙여 여세요.');};
+  b.querySelector('#aHide').onclick=function(){setPw('');try{localStorage.removeItem('tko.adm');}catch(e){}btn.hidden=true;close();forced=false;toast('관리자 버튼을 숨겼어요. 다시 보려면 맨 위 로고를 5번 누르세요.');};
   b.querySelector('#tabOrders').onclick=function(){panel('orders');};
   b.querySelector('#tabPhotos').onclick=function(){panel('photos');};
 }
@@ -101,10 +108,11 @@ function renderOrderItem(o){
     var v=o[k];
     if(v==null||v==='')return '';
     if(typeof v==='object')v=JSON.stringify(v);
+    if(/^https?:\/\//.test(String(v)))return '<div><small>'+esc(k)+': <a href="'+esc(v)+'" target="_blank" rel="noopener">열기</a></small></div>';
     return '<div><small>'+esc(k)+': '+esc(v)+'</small></div>';
   }).filter(Boolean).join('');
   return '<div class="admRow"><div class="admT">'+
-    '<b>'+esc(title)+'</b>'+(phone?' · <span>'+esc(phone)+'</span>':'')+
+    '<b>'+esc(title)+'</b>'+(phone?' · <a class="tel" href="tel:'+esc(String(phone).replace(/[^\d+]/g,''))+'">'+esc(phone)+'</a>':'')+
     (time?'<div><small>'+esc(time)+'</small></div>':'')+
     (item?'<div><small>품목: '+esc(item)+'</small></div>':'')+
     (addr?'<div><small>주소: '+esc(addr)+'</small></div>':'')+
@@ -148,7 +156,7 @@ function panel(mode){
   var rows=SLOTS.map(function(s){
     var custom=!!X.EX[s[0]];
     return '<div class="admRow" data-s="'+s[0]+'"><img alt="" src="'+X.exSrc(s[0])+'"><div class="admT"><b>'+esc(s[1])+'</b><small>'+(custom?'바꾼 사진 사용 중':'기본 사진')+'</small>'+
-      '<div class="admB"><label class="ghost admPick">사진 바꾸기<input type="file" accept="image/*" hidden></label>'+(custom?'<button type="button" class="ghost admDel">기본으로</button>':'')+'</div></div></div>';
+      '<div class="admB"><label class="ghost admPick">사진 바꾸기<input type="file" accept="image/*" class="fin"></label>'+(custom?'<button type="button" class="ghost admDel">기본으로</button>':'')+'</div></div></div>';
   }).join('');
   var b=open('<div class="mt">관리자 · 사진 관리</div>'+tabBarHtml('photos')+
     '<p class="admHint">사진을 고르면 바로 올라가고, 손님 화면에 반영돼요. 큰 사진은 자동으로 줄여서 올려요.</p><div class="admList">'+rows+'</div>'+
@@ -176,5 +184,13 @@ function panel(mode){
     };
   });
 }
+/* 휴대폰 앱(홈 화면 아이콘)에서는 주소 뒤에 ?admin=1 을 붙이기 어려우므로, 맨 위 로고를 5번 연속 누르면 관리자 버튼이 나타납니다 */
+(function(){
+  var n=0,t=0,h=document.querySelector('header');if(!h)return;
+  h.addEventListener('click',function(){
+    var now=Date.now();if(now-t>2500)n=0;t=now;n++;
+    if(n>=5){n=0;forced=true;try{localStorage.setItem('tko.adm','1');}catch(e){}btn.hidden=false;toast('관리자 버튼이 나타났어요. 화면 맨 아래에 있어요.');try{btn.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
+  });
+})();
 btn.onclick=function(){if(getPw())panel('orders');else login();};
 })();
